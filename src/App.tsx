@@ -392,7 +392,15 @@ Respond ONLY with valid JSON, no markdown, no extra text:
         })
       });
       const data = await res.json();
-      const parsed = JSON.parse((data.content?.[0]?.text || "{}").replace(/```json|```/g,"").trim());
+      let parsed: any = {};
+try {
+  const raw = data.content?.[0]?.text || "{}";
+  const clean = raw.replace(/```json/g,"").replace(/```/g,"").trim();
+  parsed = JSON.parse(clean);
+} catch(e) {
+  console.error("Parse error:", data.content?.[0]?.text);
+  throw new Error("Failed to parse AI response");
+}
       stopLoader(); setResult(parsed);
       const d = DB[parsed.prediction];
       setHistory((prev: any[]) => [{
