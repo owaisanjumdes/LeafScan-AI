@@ -354,6 +354,19 @@ export default function App() {
 
   const analyze = async () => {
     if (!imgB64) return;
+    // Compress image before sending
+    const compressed = await new Promise<string>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0, 512, 512);
+        resolve(canvas.toDataURL('image/jpeg', 0.7).split(',')[1]);
+      };
+      img.src = imgSrc!;
+    });
     setLoading(true); setError(null); setResult(null); setLoadPct(0); startLoader();
     try {
       const res = await fetch("/api/chat", {
@@ -361,7 +374,7 @@ export default function App() {
         body: JSON.stringify({
           model:"claude-sonnet-4-20250514", max_tokens:1200,
           messages:[{ role:"user", content:[
-            { type:"image", source:{ type:"base64", media_type:imgMime, data:imgB64 } },
+            { type:"image", source:{ type:"base64", media_type:imgMime, data:compressed } },
             { type:"text", text:`You are FasalScan, an expert AI crop disease detection system trained on the PlantVillage dataset for Indian farmers. Analyze this plant leaf image carefully.
 
 Auto-detect the crop from the image, then identify the disease.
